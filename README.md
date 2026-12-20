@@ -52,7 +52,21 @@ First build downloads Android SDK/NDK and can take a long time.
         └── android-python-build.yml
 ```
 
+## Fix for the supplied GitHub Actions log
 
-## Workflow checkout fix
+The failure occurred in the checkout step, before Buildozer ran:
+`fatal: mismatched algorithms: client sha1; server sha256`.
 
-The workflow explicitly checks out `refs/heads/main` with full history. This addresses the supplied run log, where `actions/checkout` failed before the build by attempting to fetch a 64-character value as a remote ref (`fatal: couldn't find remote ref ...`). The workflow also updates the GitHub Actions used for checkout, Python setup, and artifact upload.
+The workflow now initializes Git with `git init --object-format=sha256` and fetches
+the exact event commit using the workflow token. This matches the SHA-256 object
+format advertised by the remote repository. It no longer uses `actions/checkout`
+for this repository.
+
+The workflow uses current major releases of setup-python, setup-java and
+upload-artifact, Python 3.12, Java 17 (kept for Android toolchain compatibility),
+and installs the latest Buildozer release. Cython is constrained below 3 because
+the python-for-android build backend still relies on the 0.29 API series.
+
+Note: Android SDK/NDK and python-for-android compatibility are resolved during
+the Buildozer run. The ZIP has not been executed on a GitHub runner, so the next
+Actions log is needed to verify the full APK build.

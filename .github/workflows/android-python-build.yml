@@ -16,52 +16,66 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: Verify remote branch
+      # The MaYCaM remote reports SHA-256 Git object IDs. actions/checkout
+      # initializes a SHA-1 repository, which causes:
+      # "fatal: mismatched algorithms: client sha1; server sha256".
+      # Initialize with SHA-256 explicitly, then fetch the exact event commit.
+      - name: Checkout SHA-256 repository
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Event ref: $GITHUB_REF"
-          echo "Event SHA: $GITHUB_SHA"
-          git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main
-
-      # Pin checkout to the actual branch instead of the event SHA.
-      # The uploaded log failed before build because checkout tried to fetch
-      # a 64-character value as a remote ref.
-      - name: Checkout main branch
-        uses: actions/checkout@v5
-        with:
-          ref: refs/heads/main
-          fetch-depth: 0
-          persist-credentials: false
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH}" \
+            fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          echo "Checked out commit: $(git rev-parse HEAD)"
+          echo "Git object format: $(git rev-parse --show-object-format)"
 
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           cache: pip
 
-      - name: Install system dependencies
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip openjdk-17-jdk \
-            python3-pip python3-venv \
-            build-essential autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev \
-            libtinfo6 cmake libffi-dev libssl-dev \
-            libltdl-dev
+            git zip unzip build-essential \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses-dev cmake \
+            libffi-dev libssl-dev libltdl-dev \
+            ccache
 
-      - name: Install Buildozer
+      - name: Install latest Buildozer toolchain
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install "Cython<3" buildozer
+          python -m pip install --upgrade buildozer
+          # python-for-android currently requires the Cython 0.29 series.
+          python -m pip install --upgrade "Cython<3"
+
+      - name: Show toolchain versions
+        run: |
+          python --version
+          java -version
+          buildozer --version
+          git --version
 
       - name: Build debug APK
-        run: buildozer android debug
+        run: buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
