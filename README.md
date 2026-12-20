@@ -51,3 +51,8 @@ First build downloads Android SDK/NDK and can take a long time.
     └── workflows/
         └── android-python-build.yml
 ```
+
+
+## Workflow checkout fix
+
+The workflow explicitly checks out `refs/heads/main` with full history. This addresses the supplied run log, where `actions/checkout` failed before the build by attempting to fetch a 64-character value as a remote ref (`fatal: couldn't find remote ref ...`). The workflow also updates the GitHub Actions used for checkout, Python setup, and artifact upload.

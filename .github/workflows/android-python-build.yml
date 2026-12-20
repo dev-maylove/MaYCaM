@@ -2,26 +2,47 @@ name: MP Cam Python Android Build
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: mp-cam-python-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Verify remote branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Event ref: $GITHUB_REF"
+          echo "Event SHA: $GITHUB_SHA"
+          git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main
+
+      # Pin checkout to the actual branch instead of the event SHA.
+      # The uploaded log failed before build because checkout tried to fetch
+      # a 64-character value as a remote ref.
+      - name: Checkout main branch
+        uses: actions/checkout@v5
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: pip
 
       - name: Install system dependencies
         run: |
@@ -43,7 +64,7 @@ jobs:
         run: buildozer android debug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MP-Cam-Python-debug
           path: bin/*.apk
