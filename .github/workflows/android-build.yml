@@ -1,0 +1,83 @@
+name: MaYCaM Native Android Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maycam-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # This repository previously reported SHA-256 Git object IDs.
+      # Initialize the same object format to avoid SHA-1/SHA-256 mismatch.
+      - name: Checkout source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          echo "Source commit: $(git rev-parse --short HEAD)"
+
+      - name: Set up JDK 17 (AGP 9.5.3 requirement)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle and cache dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gradle --no-daemon --console=plain assembleDebug > build.log 2>&1; then
+            echo "BUILD SUCCESS"
+            tail -n 35 build.log
+          else
+            echo "BUILD FAILED — diagnostic tail follows"
+            tail -n 160 build.log
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: MaYCaM-Native-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: MaYCaM-Native-build-diagnostics
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
