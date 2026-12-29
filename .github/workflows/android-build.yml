@@ -46,10 +46,25 @@ jobs:
           gradle-version: '9.6.0'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK tools
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: 'platform-tools build-tools;37.0.0'
+
+      # Android 17 QPR2 is SDK 37.2. The current sdkmanager metadata
+      # may not expose this platform correctly on GitHub-hosted runners,
+      # so install Google's official platform archive directly.
+      - name: Install Android SDK Platform 37.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_PLATFORM="$ANDROID_HOME/platforms/android-37.2"
+          ARCHIVE="$RUNNER_TEMP/platform-37.2_r02.zip"
+          curl --fail --location --retry 3 --retry-delay 2 "https://dl.google.com/android/repository/platform-37.2_r02.zip" --output "$ARCHIVE"
+          mkdir -p "$ANDROID_HOME/platforms"
+          unzip -q -o "$ARCHIVE" -d "$ANDROID_HOME/platforms"
+          test -s "$SDK_PLATFORM/android.jar"
+          echo "Installed Android SDK Platform 37.2"
 
       - name: Build debug APK
         shell: bash

@@ -25,7 +25,7 @@ MaYCaM is being rebuilt as a native Android camera application. This project rep
 - Activity Compose 1.13.1
 - CameraX 1.7.0 (latest stable)
 - JDK 17
-- compileSdk 36 / targetSdk 36 / minSdk 24
+- compileSdk 37.2 / targetSdk 36 / minSdk 24
 
 ## Build with GitHub Actions
 
@@ -41,14 +41,14 @@ The workflow uses Gradle's dependency cache. The first build downloads Android/G
 
 ## Build locally
 
-Open this folder in a recent Android Studio version with Android SDK 36 and JDK 17 installed, or run:
+Open this folder in a recent Android Studio version with Android SDK 37.2 and JDK 17 installed, or run:
 
 ```bash
 gradle --version
 gradle assembleDebug
 ```
 
-The first build needs internet access to download Gradle 9.6.0, Android SDK 36, plugins and Android dependencies. The project uses fixed stable versions rather than dynamic `+` versions to keep builds reproducible.
+The first build needs internet access to download Gradle 9.6.0, Android SDK 37.2, plugins and Android dependencies. The project uses fixed stable versions rather than dynamic `+` versions to keep builds reproducible.
 
 ## Important scope and device testing
 
