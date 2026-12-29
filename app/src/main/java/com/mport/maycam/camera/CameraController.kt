@@ -56,7 +56,12 @@ class CameraController(
                     .setQualitySelector(QualitySelector.from(Quality.HD))
                     .build()
                 val video = VideoCapture.withOutput(recorder)
-                val selector = CameraSelector.Builder().setLensFacing(lensFacing).build()
+                // CameraSelector.Builder.setLensFacing() is not part of the
+                // CameraX API. Use the built-in selectors for each lens direction.
+                val selector = when (lensFacing) {
+                    CameraSelector.LENS_FACING_FRONT -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    else -> CameraSelector.DEFAULT_BACK_CAMERA
+                }
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(
                     lifecycleOwner,

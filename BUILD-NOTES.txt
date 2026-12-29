@@ -17,3 +17,4 @@ Versions are pinned to known stable releases; do not use dynamic + selectors. Bu
 
 
 AGP 9 built-in Kotlin migration: removed org.jetbrains.kotlin.android plugin; Kotlin is provided by AGP. Kept org.jetbrains.kotlin.plugin.compose for Compose compiler integration. Removed legacy android.kotlinOptions block; JVM target follows Java compileOptions (17).
+\nCameraX fix v4: replaced unsupported CameraSelector.Builder.setLensFacing() with DEFAULT_FRONT_CAMERA / DEFAULT_BACK_CAMERA selectors.\n
