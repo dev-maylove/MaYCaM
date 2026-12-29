@@ -55,3 +55,6 @@ The first build needs internet access to download Gradle 9.6.0, Android SDK 36, 
 This is the first native migration foundation, not a claim that all camera hardware features have been verified. CameraX chooses supported stream combinations per device. Resolution/quality selection, advanced manual ISO/shutter/focus, RAW/DNG, stabilization, 4K selection and editing are not implemented yet. The gallery list is a lightweight MediaStore browser and delegates full playback/viewing to the device's media viewer.
 
 Test photo capture, video with/without microphone permission, front/back switching, flash availability, zoom limits and gallery access on the target Android devices before publishing a release build.
+
+
+AGP 9 built-in Kotlin migration: removed org.jetbrains.kotlin.android plugin; Kotlin is provided by AGP. Kept org.jetbrains.kotlin.plugin.compose for Compose compiler integration. Removed legacy android.kotlinOptions block; JVM target follows Java compileOptions (17).

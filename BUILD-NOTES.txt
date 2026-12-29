@@ -14,3 +14,6 @@ targetSdk: 36
 minSdk: 24
 
 Versions are pinned to known stable releases; do not use dynamic + selectors. Build has not been executed in a remote GitHub Actions runner in this session.
+
+
+AGP 9 built-in Kotlin migration: removed org.jetbrains.kotlin.android plugin; Kotlin is provided by AGP. Kept org.jetbrains.kotlin.plugin.compose for Compose compiler integration. Removed legacy android.kotlinOptions block; JVM target follows Java compileOptions (17).
