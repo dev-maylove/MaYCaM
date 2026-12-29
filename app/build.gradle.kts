@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.mport.maycam"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mport.maycam"
